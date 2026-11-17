@@ -45,7 +45,7 @@ public class JobOrderDetailScreen : UserControl
 
         var headerHost = new Panel { Dock = DockStyle.Top, Height = 64, Name = "headerHost" };
 
-        var trackerWrap = new Panel { Dock = DockStyle.Top, Height = 88, BackColor = Ui.PanelBackground, Padding = new Padding(16, 8, 16, 8) };
+        var trackerWrap = new Panel { Dock = DockStyle.Top, Height = 112, BackColor = Ui.PanelBackground, Padding = new Padding(16, 8, 16, 8) };
         _tracker.Dock = DockStyle.Top;
         _tracker.Height = 48;
         _tracker.Resize += (s, e) =>
