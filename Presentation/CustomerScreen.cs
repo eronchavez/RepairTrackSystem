@@ -60,6 +60,8 @@ public class CustomersScreen : UserControl
                 _customers.DeviceCount(customer).ToString());
             _grid.Rows[row].Tag = customer.CustomerId;
         }
+        _grid.ClearSelection();
+        _grid.CurrentCell = null;
     }
 
     private void OpenDetail(int rowIndex)

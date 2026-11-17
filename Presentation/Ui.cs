@@ -170,7 +170,9 @@ public static class Ui
 
     public static int? SelectedId(DataGridView grid)
     {
-        if (grid.CurrentRow?.Tag is int id)
+        if (grid.SelectedRows.Count != 1)
+            return null;
+        if (grid.SelectedRows[0].Tag is int id)
             return id;
         return null;
     }

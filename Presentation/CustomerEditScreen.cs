@@ -115,6 +115,8 @@ public class CustomerEditScreen : UserControl
             int row = _deviceGrid.Rows.Add(device.DeviceType, device.Brand ?? "", device.SerialNumber);
             _deviceGrid.Rows[row].Tag = device.DeviceId;
         }
+        _deviceGrid.ClearSelection();
+        _deviceGrid.CurrentCell = null;
     }
 
     private void OpenSelectedDevice()
