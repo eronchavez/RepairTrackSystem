@@ -33,6 +33,10 @@ public class CustomerService
         if (error != null)
             return SaveResult.Fail(error);
 
+        error = ValidatePhone(phone);
+        if (error != null)
+            return SaveResult.Fail(error);
+
         var customer = new Customer
         {
             FullName = fullName.Trim(),
@@ -53,6 +57,10 @@ public class CustomerService
     public SaveResult Update(int customerId, string fullName, string? phone, string? address)
     {
         string? error = ValidateName(fullName);
+        if (error != null)
+            return SaveResult.Fail(error);
+
+        error = ValidatePhone(phone);
         if (error != null)
             return SaveResult.Fail(error);
 
@@ -80,6 +88,13 @@ public class CustomerService
             return "Please enter the customer's full name.";
         if (fullName.Trim().Length > 100)
             return "Name is too long (maximum 100 characters).";
+        return null;
+    }
+
+    private static string? ValidatePhone(string? phone)
+    {
+        if (phone != null && phone.Trim().Length > 45)
+            return "Phone is too long (maximum 45 characters).";
         return null;
     }
 
