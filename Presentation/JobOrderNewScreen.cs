@@ -17,6 +17,8 @@ public class JobOrderNewScreen : UserControl
     };
     private readonly TextBox _issue = Ui.Input(480);
     private readonly TextBox _cost = Ui.Input(180);
+    private readonly Button _save = Ui.PrimaryButton("Create job", 130);
+    private Panel? _form;
 
     public JobOrderNewScreen(int? deviceId = null)
     {
@@ -34,9 +36,8 @@ public class JobOrderNewScreen : UserControl
         BackColor = Ui.WindowBackground;
         Padding = new Padding(24);
 
-        var save = Ui.PrimaryButton("Create job", 130);
         var cancel = Ui.SecondaryButton("Cancel", 100, Ui.Back);
-        save.Click += (s, e) => Save();
+        _save.Click += (s, e) => Save();
         cancel.Click += (s, e) =>
         {
             if (_deviceId != null)
@@ -49,9 +50,10 @@ public class JobOrderNewScreen : UserControl
             "New Job Order",
             "New jobs start as Received. Issue description is required. Total cost can wait.",
             cancel,
-            save);
+            _save);
 
         var form = new Panel { Dock = DockStyle.Top, Height = 320, BackColor = Ui.PanelBackground, Padding = new Padding(16) };
+        _form = form;
         Ui.AddCaption(form, "Device", true, new Point(16, 0));
         _deviceList.Location = new Point(16, 20);
         _deviceList.BackColor = Ui.PanelBackground;
@@ -75,15 +77,52 @@ public class JobOrderNewScreen : UserControl
     private void LoadDevices()
     {
         _deviceList.Items.Clear();
-        foreach (var device in _devices.GetAll())
+        var devices = _devices.GetAll();
+        foreach (var device in devices)
         {
             var item = new DeviceChoice(device);
             _deviceList.Items.Add(item);
             if (_deviceId != null && device.DeviceId == _deviceId)
                 _deviceList.SelectedItem = item;
         }
+        if (devices.Count == 0)
+        {
+            ShowEmptyState();
+            return;
+        }
         if (_deviceList.SelectedItem == null && _deviceList.Items.Count > 0)
             _deviceList.SelectedIndex = 0;
+    }
+
+    private void ShowEmptyState()
+    {
+        _save.Enabled = false;
+        _deviceList.Enabled = false;
+        _issue.Enabled = false;
+        _cost.Enabled = false;
+        if (_form == null)
+            return;
+        _form.Controls.Clear();
+        _form.Controls.Add(new Label
+        {
+            Text = "No devices yet",
+            Font = Ui.SectionFont,
+            ForeColor = Ui.TextPrimary,
+            AutoSize = true,
+            Location = new Point(16, 8)
+        });
+        _form.Controls.Add(new Label
+        {
+            Text = "A job order needs a device. Add a customer, then add a device to that customer.",
+            Font = Ui.BodyFont,
+            ForeColor = Ui.TextSecondary,
+            AutoSize = true,
+            Location = new Point(16, 40)
+        });
+        var go = Ui.PrimaryButton("Go to Customers", 170, Ui.Add);
+        go.Location = new Point(16, 78);
+        go.Click += (s, e) => Ui.Open(this, new CustomersScreen());
+        _form.Controls.Add(go);
     }
 
     private void Save()
