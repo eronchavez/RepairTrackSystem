@@ -1,6 +1,6 @@
 # Repair Track — manual test checklist
 
-Use the sample rows from `repairTrackDb.sql` unless a step says to add new data. Money should look like ₱1,500.00. There is no delete anywhere.
+Use the demo rows from `repairTrackDb.sql` (in this folder) unless a step says to add new data. Money should look like ₱1,500.00. There is no delete anywhere.
 
 ## Start
 
@@ -34,7 +34,7 @@ Use the sample rows from `repairTrackDb.sql` unless a step says to add new data.
 
 ## Shared search (top of every screen)
 
-- [ ] Type a customer name (for example `juan`). Results appear under the box in under 2 seconds.
+- [ ] Type a customer name (for example `demo`). Results appear under the box in under 2 seconds.
 - [ ] Type a phone number fragment. Matching customers appear.
 - [ ] Type a serial fragment (for example `SN-`). Matching devices appear.
 - [ ] Click a customer result. Customer Detail opens.

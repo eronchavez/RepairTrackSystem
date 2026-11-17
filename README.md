@@ -13,7 +13,7 @@ A simple offline Windows desktop app for one small computer repair shop. One PC,
 ## Setup
 
 1. Create an empty database named `repairtrack` in PostgreSQL (pgAdmin is fine).
-2. Open `repairTrackDb.sql` in pgAdmin and run it against `repairtrack`. That creates the tables and a few sample rows.
+2. Open `repairTrackDb.sql` (in this folder) in pgAdmin and run it against `repairtrack`. That creates the tables and the fake demo rows.
 3. Copy `App.config.example` to `App.config` in this folder.
 4. Open `App.config` and replace `YOUR_PASSWORD_HERE` with your local `postgres` password. Do not commit `App.config`.
 5. Open `RepairTrack.sln` in Visual Studio and run the project (F5), or from this folder run `dotnet run`.
