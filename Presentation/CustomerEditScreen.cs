@@ -12,6 +12,8 @@ public class CustomerEditScreen : UserControl
     private readonly TextBox _phone = Ui.Input();
     private readonly TextBox _address = Ui.Input();
     private DataGridView? _deviceGrid;
+    private ListFilterBar? _deviceFilters;
+    private ComboBox? _deviceSort;
     private string _originalName = "";
     private string _originalPhone = "";
     private string _originalAddress = "";
@@ -79,6 +81,19 @@ public class CustomerEditScreen : UserControl
         _deviceGrid.Columns.Add("type", "DEVICE TYPE");
         _deviceGrid.Columns.Add("brand", "BRAND");
         _deviceGrid.Columns.Add("serial", "SERIAL NUMBER");
+
+        _deviceFilters = new ListFilterBar("Search device type, brand, or serial...", 260, Ui.PanelBackground);
+        _deviceSort = _deviceFilters.AddChoice(
+            "Sort",
+            170,
+            "Device type (A-Z)",
+            "Device type (Z-A)",
+            "Brand (A-Z)",
+            "Serial (A-Z)",
+            "Serial (Z-A)",
+            "Newest first");
+        _deviceFilters.Changed += (s, e) => LoadDevices();
+
         _deviceGrid.CellClick += (s, e) =>
         {
             if (e.RowIndex < 0 || _deviceGrid == null)
@@ -88,8 +103,9 @@ public class CustomerEditScreen : UserControl
         };
         LoadDevices();
 
-        var tablePanel = new Panel { Dock = DockStyle.Top, Height = 260, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
+        var tablePanel = new Panel { Dock = DockStyle.Top, Height = 310, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
         tablePanel.Controls.Add(_deviceGrid);
+        tablePanel.Controls.Add(_deviceFilters);
 
         Controls.Add(tablePanel);
         Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
@@ -118,7 +134,12 @@ public class CustomerEditScreen : UserControl
         if (_deviceGrid == null || _customerId == null)
             return;
         _deviceGrid.Rows.Clear();
-        foreach (var device in _devices.GetByCustomer(_customerId.Value))
+        string search = _deviceFilters?.SearchText ?? "";
+        string sort = _deviceFilters == null || _deviceSort == null
+            ? ""
+            : _deviceFilters.Choice(_deviceSort);
+        var devices = ListQuery.Devices(_devices.GetByCustomer(_customerId.Value), search, sort);
+        foreach (var device in devices)
         {
             int row = _deviceGrid.Rows.Add(device.DeviceType, device.Brand ?? "", device.SerialNumber);
             _deviceGrid.Rows[row].Tag = device.DeviceId;

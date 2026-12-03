@@ -6,6 +6,9 @@ public class CustomersScreen : UserControl
 {
     private readonly CustomerService _customers = new();
     private readonly DataGridView _grid = Ui.Grid();
+    private readonly ListFilterBar _filters = new("Search name, phone, address, or ID...", 300);
+    private ComboBox _sort = null!;
+    private ComboBox _deviceFilter = null!;
 
     public CustomersScreen()
     {
@@ -28,6 +31,25 @@ public class CustomersScreen : UserControl
             add);
 
         var spacer = new Panel { Dock = DockStyle.Top, Height = 8 };
+
+        _sort = _filters.AddChoice(
+            "Sort",
+            180,
+            "Name (A-Z)",
+            "Name (Z-A)",
+            "Newest first",
+            "Oldest first",
+            "Most devices",
+            "Fewest devices",
+            "Address (A-Z)");
+        _deviceFilter = _filters.AddChoice(
+            "Devices",
+            150,
+            "All customers",
+            "With devices",
+            "No devices");
+        _filters.AddClearButton();
+        _filters.Changed += (s, e) => LoadRows();
 
         _grid.Columns.Add("id", "CUSTOMER ID");
         _grid.Columns.Add("name", "FULL NAME");
@@ -71,6 +93,7 @@ public class CustomersScreen : UserControl
         tablePanel.Controls.Add(_grid);
 
         Controls.Add(tablePanel);
+        Controls.Add(_filters);
         Controls.Add(spacer);
         Controls.Add(header);
     }
@@ -78,7 +101,12 @@ public class CustomersScreen : UserControl
     private void LoadRows()
     {
         _grid.Rows.Clear();
-        foreach (var customer in _customers.GetAll())
+        var customers = ListQuery.Customers(
+            _customers.GetAll(),
+            _filters.SearchText,
+            _filters.Choice(_sort),
+            _filters.Choice(_deviceFilter));
+        foreach (var customer in customers)
         {
             int row = _grid.Rows.Add(
                 IdFormatter.CustomerId(customer.CustomerId),

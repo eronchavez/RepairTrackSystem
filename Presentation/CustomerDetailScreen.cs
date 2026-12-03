@@ -51,15 +51,39 @@ public class CustomerDetailScreen : UserControl
         var deviceHeader = Ui.Header("Devices", "Devices registered to this customer.", addDevice);
         deviceHeader.Dock = DockStyle.Top;
 
+        var deviceFilters = new ListFilterBar("Search device type, brand, or serial...", 230, Ui.PanelBackground);
+        var deviceSort = deviceFilters.AddChoice(
+            "Sort",
+            170,
+            "Device type (A-Z)",
+            "Device type (Z-A)",
+            "Brand (A-Z)",
+            "Serial (A-Z)",
+            "Serial (Z-A)",
+            "Newest first");
         var deviceGrid = Ui.Grid();
         deviceGrid.Columns.Add("type", "DEVICE TYPE");
         deviceGrid.Columns.Add("brand", "BRAND");
         deviceGrid.Columns.Add("serial", "SERIAL NUMBER");
-        foreach (var device in _devices.GetByCustomer(_customerId))
+
+        void LoadDevices()
         {
-            int row = deviceGrid.Rows.Add(device.DeviceType, device.Brand ?? "", device.SerialNumber);
-            deviceGrid.Rows[row].Tag = device.DeviceId;
+            deviceGrid.Rows.Clear();
+            var devices = ListQuery.Devices(
+                _devices.GetByCustomer(_customerId),
+                deviceFilters.SearchText,
+                deviceFilters.Choice(deviceSort));
+            foreach (var device in devices)
+            {
+                int row = deviceGrid.Rows.Add(device.DeviceType, device.Brand ?? "", device.SerialNumber);
+                deviceGrid.Rows[row].Tag = device.DeviceId;
+            }
+            deviceGrid.ClearSelection();
+            deviceGrid.CurrentCell = null;
         }
+
+        deviceFilters.Changed += (s, e) => LoadDevices();
+        LoadDevices();
         deviceGrid.CellClick += (s, e) =>
         {
             if (e.RowIndex < 0)
@@ -67,12 +91,29 @@ public class CustomerDetailScreen : UserControl
             if (deviceGrid.Rows[e.RowIndex].Tag is int deviceId)
                 Ui.Open(this, new DeviceDetailScreen(deviceId));
         };
-        var devicePanel = new Panel { Dock = DockStyle.Top, Height = 200, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
+        var devicePanel = new Panel { Dock = DockStyle.Top, Height = 250, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
         devicePanel.Controls.Add(deviceGrid);
+        devicePanel.Controls.Add(deviceFilters);
 
         var jobHeader = Ui.Header("Job history", "Repair jobs for this customer's devices.");
         jobHeader.Dock = DockStyle.Top;
 
+        var jobFilters = new ListFilterBar("Search job ID, device, or status...", 230, Ui.PanelBackground);
+        var jobStatus = jobFilters.AddChoice(
+            "Status",
+            150,
+            "All",
+            "Received",
+            "In Repair",
+            "Ready for Pickup",
+            "Completed");
+        var jobSort = jobFilters.AddChoice(
+            "Sort",
+            170,
+            "Newest first",
+            "Oldest first",
+            "Balance: high to low",
+            "Balance: low to high");
         var jobGrid = Ui.Grid();
         jobGrid.Columns.Add("job", "JOB ID");
         jobGrid.Columns.Add("device", "DEVICE");
@@ -80,17 +121,30 @@ public class CustomerDetailScreen : UserControl
         jobGrid.Columns.Add("received", "DATE RECEIVED");
         jobGrid.Columns.Add("cost", "TOTAL COST");
         jobGrid.Columns.Add("balance", "BALANCE DUE");
-        foreach (var job in _jobs.GetByCustomer(_customerId))
+
+        void LoadJobs()
         {
-            int row = jobGrid.Rows.Add(
-                IdFormatter.JobId(job.JobId, job.DateReceived),
-                Ui.DeviceTitle(job.Device.DeviceType, job.Device.Brand),
-                job.Status,
-                job.DateReceived.ToString("MMM d, yyyy"),
-                Ui.Money(job.TotalCost),
-                Ui.Money(_jobs.GetBalance(job)));
-            jobGrid.Rows[row].Tag = job.JobId;
+            jobGrid.Rows.Clear();
+            var jobs = ListQuery.Jobs(
+                _jobs.GetByCustomer(_customerId),
+                jobFilters.SearchText,
+                jobFilters.Choice(jobStatus),
+                jobFilters.Choice(jobSort));
+            foreach (var job in jobs)
+            {
+                int row = jobGrid.Rows.Add(
+                    IdFormatter.JobId(job.JobId, job.DateReceived),
+                    Ui.DeviceTitle(job.Device.DeviceType, job.Device.Brand),
+                    job.Status,
+                    job.DateReceived.ToString("MMM d, yyyy"),
+                    Ui.Money(job.TotalCost),
+                    Ui.Money(_jobs.GetBalance(job)));
+                jobGrid.Rows[row].Tag = job.JobId;
+            }
         }
+
+        jobFilters.Changed += (s, e) => LoadJobs();
+        LoadJobs();
         jobGrid.CellClick += (s, e) =>
         {
             if (e.RowIndex < 0)
@@ -100,6 +154,7 @@ public class CustomerDetailScreen : UserControl
         };
         var jobPanel = new Panel { Dock = DockStyle.Fill, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
         jobPanel.Controls.Add(jobGrid);
+        jobPanel.Controls.Add(jobFilters);
 
         Controls.Add(jobPanel);
         Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });

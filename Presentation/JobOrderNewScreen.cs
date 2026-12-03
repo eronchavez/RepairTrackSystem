@@ -15,6 +15,7 @@ public class JobOrderNewScreen : UserControl
         Height = 28,
         Font = Ui.BodyFont
     };
+    private readonly TextBox _deviceFilter = Ui.Input(260);
     private readonly TextBox _issue = Ui.Input(480);
     private readonly TextBox _cost = Ui.Input(180);
     private readonly Button _save = Ui.PrimaryButton("Create job", 130);
@@ -60,6 +61,12 @@ public class JobOrderNewScreen : UserControl
         _deviceList.ForeColor = Ui.TextDefault;
         form.Controls.Add(_deviceList);
 
+        Ui.AddCaption(form, "Filter devices", false, new Point(512, 0));
+        _deviceFilter.Location = new Point(512, 20);
+        _deviceFilter.PlaceholderText = "Type to filter...";
+        _deviceFilter.TextChanged += (s, e) => LoadDevices();
+        form.Controls.Add(_deviceFilter);
+
         Ui.AddCaption(form, "Issue description", true, new Point(16, 56));
         _issue.Location = new Point(16, 76);
         form.Controls.Add(_issue);
@@ -76,21 +83,34 @@ public class JobOrderNewScreen : UserControl
 
     private void LoadDevices()
     {
+        int? selectedId = (_deviceList.SelectedItem as DeviceChoice)?.DeviceId ?? _deviceId;
         _deviceList.Items.Clear();
-        var devices = _devices.GetAll();
-        foreach (var device in devices)
-        {
-            var item = new DeviceChoice(device);
-            _deviceList.Items.Add(item);
-            if (_deviceId != null && device.DeviceId == _deviceId)
-                _deviceList.SelectedItem = item;
-        }
-        if (devices.Count == 0)
+
+        var allDevices = _devices.GetAll();
+        if (allDevices.Count == 0)
         {
             ShowEmptyState();
             return;
         }
-        if (_deviceList.SelectedItem == null && _deviceList.Items.Count > 0)
+
+        var devices = ListQuery.Devices(allDevices, _deviceFilter.Text, "Customer (A-Z)");
+        foreach (var device in devices)
+        {
+            var item = new DeviceChoice(device);
+            _deviceList.Items.Add(item);
+            if (selectedId != null && device.DeviceId == selectedId)
+                _deviceList.SelectedItem = item;
+        }
+
+        bool hasMatches = _deviceList.Items.Count > 0;
+        _deviceList.Enabled = hasMatches;
+        _save.Enabled = hasMatches;
+        _issue.Enabled = hasMatches;
+        _cost.Enabled = hasMatches;
+        if (!hasMatches)
+            return;
+
+        if (_deviceList.SelectedItem == null)
             _deviceList.SelectedIndex = 0;
     }
 

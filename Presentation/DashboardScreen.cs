@@ -11,6 +11,8 @@ public class DashboardScreen : UserControl
     private readonly Label _countReady = new();
     private readonly Label _countCompleted = new();
     private readonly DataGridView _grid = Ui.Grid();
+    private readonly ListFilterBar _filters = new("Search job ID, customer, or device...", 280, Ui.PanelBackground);
+    private ComboBox _sort = null!;
 
     public DashboardScreen()
     {
@@ -49,8 +51,22 @@ public class DashboardScreen : UserControl
         _grid.Columns.Add("status", "STATUS");
         _grid.Columns.Add("cost", "TOTAL COST");
         _grid.Columns.Add("balance", "BALANCE DUE");
+        _sort = _filters.AddChoice(
+            "Sort",
+            190,
+            "Newest first",
+            "Oldest first",
+            "Customer (A-Z)",
+            "Customer (Z-A)",
+            "Balance: high to low",
+            "Balance: low to high",
+            "Cost: high to low",
+            "Cost: low to high");
+        _filters.AddClearButton();
+        _filters.Changed += (s, e) => LoadGrid();
         _grid.CellClick += (s, e) => OpenJob(e.RowIndex);
         tablePanel.Controls.Add(_grid);
+        tablePanel.Controls.Add(_filters);
         tablePanel.Controls.Add(new Label
         {
             Text = "Recent active job orders",
@@ -105,9 +121,18 @@ public class DashboardScreen : UserControl
         _countInRepair.Text = _dashboard.CountInRepair().ToString();
         _countReady.Text = _dashboard.CountReadyForPickup().ToString();
         _countCompleted.Text = _dashboard.CountCompletedThisMonth().ToString();
+        LoadGrid();
+    }
 
+    private void LoadGrid()
+    {
         _grid.Rows.Clear();
-        foreach (var job in _dashboard.GetRecentActive())
+        var jobs = ListQuery.Jobs(
+            _dashboard.GetRecentActive(),
+            _filters.SearchText,
+            "All",
+            _filters.Choice(_sort));
+        foreach (var job in jobs)
         {
             int row = _grid.Rows.Add(
                 IdFormatter.JobId(job.JobId, job.DateReceived),

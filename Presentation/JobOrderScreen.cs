@@ -6,12 +6,9 @@ public class JobOrdersScreen : UserControl
 {
     private readonly JobOrderService _jobs = new();
     private readonly DataGridView _grid = Ui.Grid();
-    private readonly ComboBox _statusFilter = new()
-    {
-        DropDownStyle = ComboBoxStyle.DropDownList,
-        Width = 180,
-        Location = new Point(70, 6)
-    };
+    private readonly ListFilterBar _filters = new("Search job ID, customer, device, or serial...", 320);
+    private ComboBox _status = null!;
+    private ComboBox _sort = null!;
 
     public JobOrdersScreen()
     {
@@ -33,22 +30,27 @@ public class JobOrdersScreen : UserControl
             "All repair jobs in the shop.",
             newJob);
 
-        var filterBar = new Panel { Dock = DockStyle.Top, Height = 44 };
-        filterBar.Controls.Add(new Label
-        {
-            Text = "Status:",
-            Font = Ui.BodyFont,
-            ForeColor = Ui.TextDefault,
-            AutoSize = true,
-            Location = new Point(0, 10)
-        });
-        _statusFilter.Font = Ui.BodyFont;
-        _statusFilter.BackColor = Ui.PanelBackground;
-        _statusFilter.ForeColor = Ui.TextDefault;
-        _statusFilter.Items.AddRange(new object[] { "All", "Received", "In Repair", "Ready for Pickup", "Completed" });
-        _statusFilter.SelectedIndex = 0;
-        _statusFilter.SelectedIndexChanged += (s, e) => LoadRows();
-        filterBar.Controls.Add(_statusFilter);
+        _status = _filters.AddChoice(
+            "Status",
+            170,
+            "All",
+            "Received",
+            "In Repair",
+            "Ready for Pickup",
+            "Completed");
+        _sort = _filters.AddChoice(
+            "Sort",
+            190,
+            "Newest first",
+            "Oldest first",
+            "Customer (A-Z)",
+            "Customer (Z-A)",
+            "Balance: high to low",
+            "Balance: low to high",
+            "Cost: high to low",
+            "Cost: low to high");
+        _filters.AddClearButton();
+        _filters.Changed += (s, e) => LoadRows();
 
         _grid.Columns.Add("job", "JOB ID");
         _grid.Columns.Add("customer", "CUSTOMER");
@@ -63,15 +65,20 @@ public class JobOrdersScreen : UserControl
         tablePanel.Controls.Add(_grid);
 
         Controls.Add(tablePanel);
-        Controls.Add(filterBar);
+        Controls.Add(_filters);
         Controls.Add(header);
     }
 
     private void LoadRows()
     {
         _grid.Rows.Clear();
-        string selected = _statusFilter.SelectedItem?.ToString() ?? "All";
-        foreach (var job in _jobs.GetAll(selected))
+        string selected = _filters.Choice(_status);
+        var jobs = ListQuery.Jobs(
+            _jobs.GetAll(selected),
+            _filters.SearchText,
+            "All",
+            _filters.Choice(_sort));
+        foreach (var job in jobs)
         {
             int row = _grid.Rows.Add(
                 IdFormatter.JobId(job.JobId, job.DateReceived),

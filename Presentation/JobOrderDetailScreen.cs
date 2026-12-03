@@ -19,6 +19,9 @@ public class JobOrderDetailScreen : UserControl
     };
     private readonly DataGridView _historyGrid = Ui.Grid();
     private readonly DataGridView _paymentGrid = Ui.Grid();
+    private readonly ListFilterBar _historyFilters = new("Search status or date...", 180, Ui.PanelBackground);
+    private ComboBox _historySort = null!;
+    private ComboBox _paymentSort = null!;
     private readonly Label _totalPaid = new();
     private readonly Label _balance = new();
     private readonly Button _backStatus = Ui.SecondaryButton("Step back", 150);
@@ -105,7 +108,10 @@ public class JobOrderDetailScreen : UserControl
         issuePanel.Controls.Add(saveIssue);
 
         var historyPanel = new Panel { Dock = DockStyle.Fill, BackColor = Ui.PanelBackground, Padding = new Padding(16) };
+        _historySort = _historyFilters.AddChoice("Sort", 150, "Newest first", "Oldest first");
+        _historyFilters.Changed += (s, e) => LoadHistory();
         historyPanel.Controls.Add(_historyGrid);
+        historyPanel.Controls.Add(_historyFilters);
         historyPanel.Controls.Add(new Label
         {
             Text = "Status history",
@@ -164,6 +170,23 @@ public class JobOrderDetailScreen : UserControl
         var payPanel = new Panel { Dock = DockStyle.Fill, BackColor = Ui.PanelBackground, Padding = new Padding(16) };
         _paymentGrid.Columns.Add("when", "DATE");
         _paymentGrid.Columns.Add("amount", "AMOUNT");
+        _paymentSort = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 160,
+            Font = Ui.BodyFont,
+            ForeColor = Ui.TextDefault,
+            BackColor = Ui.PanelBackground
+        };
+        _paymentSort.Items.AddRange(new object[]
+        {
+            "Newest first",
+            "Oldest first",
+            "Amount: high to low",
+            "Amount: low to high"
+        });
+        _paymentSort.SelectedIndex = 0;
+        _paymentSort.SelectedIndexChanged += (s, e) => LoadPayments();
         payPanel.Controls.Add(_paymentGrid);
 
         var record = new Panel { Dock = DockStyle.Bottom, Height = 96, BackColor = Ui.FooterBackground };
@@ -186,14 +209,21 @@ public class JobOrderDetailScreen : UserControl
         record.Controls.Add(recordBtn);
 
         payPanel.Controls.Add(record);
-        payPanel.Controls.Add(new Label
+
+        var paymentHeader = new Panel { Dock = DockStyle.Top, Height = 28 };
+        paymentHeader.Controls.Add(new Label
         {
             Text = "Payments",
             Font = Ui.SectionFont,
             ForeColor = Ui.TextPrimary,
-            Dock = DockStyle.Top,
-            Height = 28
+            Dock = DockStyle.Left,
+            Width = 120,
+            TextAlign = ContentAlignment.MiddleLeft
         });
+        paymentHeader.Controls.Add(_paymentSort);
+        paymentHeader.Resize += (s, e) =>
+            _paymentSort.Location = new Point(Math.Max(0, paymentHeader.Width - _paymentSort.Width), 2);
+        payPanel.Controls.Add(paymentHeader);
 
         right.Controls.Add(payPanel);
         right.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
@@ -223,12 +253,33 @@ public class JobOrderDetailScreen : UserControl
         _balance.Text = "Balance  " + Ui.Money(balance);
         _balance.ForeColor = Ui.BalanceColor(balance);
 
-        _historyGrid.Rows.Clear();
-        foreach (var row in _job.StatusHistory.OrderBy(h => h.ChangedAt))
-            _historyGrid.Rows.Add(row.Status, row.ChangedAt.ToString("MMM d, yyyy  h:mm tt"));
+        LoadHistory();
+        LoadPayments();
+    }
 
+    private void LoadHistory()
+    {
+        _historyGrid.Rows.Clear();
+        if (_job == null)
+            return;
+        var history = ListQuery.StatusHistory(
+            _job.StatusHistory,
+            _historyFilters.SearchText,
+            _historyFilters.Choice(_historySort));
+        foreach (var row in history)
+            _historyGrid.Rows.Add(row.Status, row.ChangedAt.ToString("MMM d, yyyy  h:mm tt"));
+    }
+
+    private void LoadPayments()
+    {
         _paymentGrid.Rows.Clear();
-        foreach (var pay in _job.Payments.OrderBy(p => p.PaymentDate).ThenBy(p => p.PaymentId))
+        if (_job == null)
+            return;
+        var payments = ListQuery.Payments(
+            _job.Payments,
+            "",
+            _paymentSort.SelectedItem?.ToString() ?? "");
+        foreach (var pay in payments)
             _paymentGrid.Rows.Add(pay.PaymentDate.ToString("MMM d, yyyy"), Ui.Money(pay.AmountPaid));
     }
 

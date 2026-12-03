@@ -65,22 +65,53 @@ public class DeviceDetailScreen : UserControl
         var jobHeader = Ui.Header("Job history", "Repair jobs for this device.");
         jobHeader.Dock = DockStyle.Top;
 
+        var jobFilters = new ListFilterBar("Search job ID or status...", 230, Ui.PanelBackground);
+        var jobStatus = jobFilters.AddChoice(
+            "Status",
+            150,
+            "All",
+            "Received",
+            "In Repair",
+            "Ready for Pickup",
+            "Completed");
+        var jobSort = jobFilters.AddChoice(
+            "Sort",
+            170,
+            "Newest first",
+            "Oldest first",
+            "Balance: high to low",
+            "Balance: low to high",
+            "Cost: high to low",
+            "Cost: low to high");
         var jobGrid = Ui.Grid();
         jobGrid.Columns.Add("job", "JOB ID");
         jobGrid.Columns.Add("status", "STATUS");
         jobGrid.Columns.Add("received", "DATE RECEIVED");
         jobGrid.Columns.Add("cost", "TOTAL COST");
         jobGrid.Columns.Add("balance", "BALANCE DUE");
-        foreach (var job in _jobs.GetByDevice(_deviceId))
+
+        void LoadJobs()
         {
-            int row = jobGrid.Rows.Add(
-                IdFormatter.JobId(job.JobId, job.DateReceived),
-                job.Status,
-                job.DateReceived.ToString("MMM d, yyyy"),
-                Ui.Money(job.TotalCost),
-                Ui.Money(_jobs.GetBalance(job)));
-            jobGrid.Rows[row].Tag = job.JobId;
+            jobGrid.Rows.Clear();
+            var jobs = ListQuery.Jobs(
+                _jobs.GetByDevice(_deviceId),
+                jobFilters.SearchText,
+                jobFilters.Choice(jobStatus),
+                jobFilters.Choice(jobSort));
+            foreach (var job in jobs)
+            {
+                int row = jobGrid.Rows.Add(
+                    IdFormatter.JobId(job.JobId, job.DateReceived),
+                    job.Status,
+                    job.DateReceived.ToString("MMM d, yyyy"),
+                    Ui.Money(job.TotalCost),
+                    Ui.Money(_jobs.GetBalance(job)));
+                jobGrid.Rows[row].Tag = job.JobId;
+            }
         }
+
+        jobFilters.Changed += (s, e) => LoadJobs();
+        LoadJobs();
         jobGrid.CellClick += (s, e) =>
         {
             if (e.RowIndex < 0)
@@ -91,6 +122,7 @@ public class DeviceDetailScreen : UserControl
 
         var jobPanel = new Panel { Dock = DockStyle.Fill, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
         jobPanel.Controls.Add(jobGrid);
+        jobPanel.Controls.Add(jobFilters);
 
         Controls.Add(jobPanel);
         Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
