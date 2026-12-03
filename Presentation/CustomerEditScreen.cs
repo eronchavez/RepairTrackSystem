@@ -5,6 +5,7 @@ namespace RepairTrack.Presentation;
 public class CustomerEditScreen : UserControl
 {
     private readonly int? _customerId;
+    private readonly bool _returnToListOnCancel;
     private readonly CustomerService _customers = new();
     private readonly DeviceService _devices = new();
     private readonly TextBox _name = Ui.Input();
@@ -12,9 +13,10 @@ public class CustomerEditScreen : UserControl
     private readonly TextBox _address = Ui.Input();
     private DataGridView? _deviceGrid;
 
-    public CustomerEditScreen(int? customerId = null)
+    public CustomerEditScreen(int? customerId = null, bool returnToListOnCancel = false)
     {
         _customerId = customerId;
+        _returnToListOnCancel = returnToListOnCancel;
         _address.Multiline = true;
         _address.Height = 72;
         _address.ScrollBars = ScrollBars.Vertical;
@@ -36,7 +38,7 @@ public class CustomerEditScreen : UserControl
         save.Click += (s, e) => Save();
         cancel.Click += (s, e) =>
         {
-            if (_customerId != null)
+            if (_customerId != null && !_returnToListOnCancel)
                 Ui.Open(this, new CustomerDetailScreen(_customerId.Value));
             else
                 Ui.Open(this, new CustomersScreen());
@@ -132,9 +134,10 @@ public class CustomerEditScreen : UserControl
 
     private void Save()
     {
-        SaveResult result = _customerId == null
+        bool isNew = _customerId == null;
+        SaveResult result = isNew
             ? _customers.Add(_name.Text, _phone.Text, _address.Text)
-            : _customers.Update(_customerId.Value, _name.Text, _phone.Text, _address.Text);
+            : _customers.Update(_customerId!.Value, _name.Text, _phone.Text, _address.Text);
 
         if (!result.Ok)
         {
@@ -142,10 +145,12 @@ public class CustomerEditScreen : UserControl
             return;
         }
 
-        if (_customerId == null)
-            Ui.Open(this, new CustomerEditScreen(result.Id));
-        else
-            Ui.Open(this, new CustomerDetailScreen(_customerId.Value));
+        MessageBox.Show(
+            isNew ? "Customer created successfully." : "Customer updated successfully.",
+            "Repair Track",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+        Ui.Open(this, new CustomersScreen());
     }
 
     private static void AddField(Panel form, string caption, TextBox box, int top, bool required)

@@ -20,14 +20,11 @@ public class CustomersScreen : UserControl
         Padding = new Padding(24);
 
         var add = Ui.PrimaryButton(" Add Customer", 160, Ui.Add);
-        var edit = Ui.SecondaryButton("Edit Selected", 140, Ui.Edit);
         add.Click += (s, e) => Ui.Open(this, new CustomerEditScreen());
-        edit.Click += (s, e) => OpenEdit();
 
         var header = Ui.Header(
             "Customers",
             "Manage customer records and registered devices.",
-            edit,
             add);
 
         var spacer = new Panel { Dock = DockStyle.Top, Height = 8 };
@@ -37,7 +34,38 @@ public class CustomersScreen : UserControl
         _grid.Columns.Add("phone", "PHONE");
         _grid.Columns.Add("address", "ADDRESS");
         _grid.Columns.Add("devices", "DEVICES");
-        _grid.CellClick += (s, e) => OpenDetail(e.RowIndex);
+        _grid.Columns["devices"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+
+        var editColumn = new DataGridViewButtonColumn
+        {
+            Name = "edit",
+            HeaderText = "ACTION",
+            Text = "Edit",
+            UseColumnTextForButtonValue = true,
+            Width = 90,
+            MinimumWidth = 82,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+            FlatStyle = FlatStyle.Flat,
+            SortMode = DataGridViewColumnSortMode.NotSortable
+        };
+        editColumn.DefaultCellStyle.BackColor = Ui.PrimarySubtle;
+        editColumn.DefaultCellStyle.ForeColor = Ui.PrimaryDark;
+        editColumn.DefaultCellStyle.SelectionBackColor = Ui.PrimaryLight;
+        editColumn.DefaultCellStyle.SelectionForeColor = Ui.PrimaryDark;
+        editColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        editColumn.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        editColumn.ToolTipText = "Edit this customer";
+        _grid.Columns.Add(editColumn);
+
+        _grid.CellClick += (s, e) =>
+        {
+            if (e.RowIndex < 0)
+                return;
+            if (_grid.Columns[e.ColumnIndex].Name == "edit")
+                OpenEdit(e.RowIndex);
+            else
+                OpenDetail(e.RowIndex);
+        };
 
         var tablePanel = new Panel { Dock = DockStyle.Fill, BackColor = Ui.PanelBackground, Padding = new Padding(8) };
         tablePanel.Controls.Add(_grid);
@@ -72,14 +100,9 @@ public class CustomersScreen : UserControl
             Ui.Open(this, new CustomerDetailScreen(id));
     }
 
-    private void OpenEdit()
+    private void OpenEdit(int rowIndex)
     {
-        int? id = Ui.SelectedId(_grid);
-        if (id == null)
-        {
-            MessageBox.Show("Select a customer first.", "Repair Track", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-        Ui.Open(this, new CustomerEditScreen(id));
+        if (_grid.Rows[rowIndex].Tag is int id)
+            Ui.Open(this, new CustomerEditScreen(id, returnToListOnCancel: true));
     }
 }

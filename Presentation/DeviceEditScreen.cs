@@ -76,15 +76,22 @@ public class DeviceEditScreen : UserControl
 
     private void Save()
     {
-        SaveResult result = _deviceId == null
+        bool isNew = _deviceId == null;
+        SaveResult result = isNew
             ? _devices.Add(_customerId, _type.Text, _brand.Text, _serial.Text, _password.Text)
-            : _devices.Update(_deviceId.Value, _type.Text, _brand.Text, _serial.Text, _password.Text);
+            : _devices.Update(_deviceId!.Value, _type.Text, _brand.Text, _serial.Text, _password.Text);
 
         if (!result.Ok)
         {
             MessageBox.Show(result.Message, "Please check the form", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
+
+        MessageBox.Show(
+            isNew ? "Device added successfully." : "Device updated successfully.",
+            "Repair Track",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
 
         int deviceId = _deviceId ?? result.Id;
         GoBack(deviceId);
