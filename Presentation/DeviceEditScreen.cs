@@ -20,6 +20,10 @@ public class DeviceEditScreen : UserControl
     private readonly TextBox _brand = Ui.Input();
     private readonly TextBox _serial = Ui.Input();
     private readonly TextBox _password = Ui.Input();
+    private string _originalType = "";
+    private string _originalBrand = "";
+    private string _originalSerial = "";
+    private string _originalPassword = "";
 
     public DeviceEditScreen(int customerId, int? deviceId, AfterDeviceSave afterSave)
     {
@@ -72,11 +76,30 @@ public class DeviceEditScreen : UserControl
         _brand.Text = device.Brand ?? "";
         _serial.Text = device.SerialNumber;
         _password.Text = device.Password ?? "";
+        _originalType = _type.Text;
+        _originalBrand = _brand.Text;
+        _originalSerial = _serial.Text;
+        _originalPassword = _password.Text;
     }
 
     private void Save()
     {
         bool isNew = _deviceId == null;
+        if (!isNew &&
+            _type.Text.Trim() == _originalType.Trim() &&
+            _brand.Text.Trim() == _originalBrand.Trim() &&
+            _serial.Text.Trim() == _originalSerial.Trim() &&
+            _password.Text.Trim() == _originalPassword.Trim())
+        {
+            MessageBox.Show(
+                "You haven't changed anything.",
+                "Repair Track",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            Ui.Open(this, new DeviceEditScreen(_customerId, _deviceId, _afterSave));
+            return;
+        }
+
         SaveResult result = isNew
             ? _devices.Add(_customerId, _type.Text, _brand.Text, _serial.Text, _password.Text)
             : _devices.Update(_deviceId!.Value, _type.Text, _brand.Text, _serial.Text, _password.Text);

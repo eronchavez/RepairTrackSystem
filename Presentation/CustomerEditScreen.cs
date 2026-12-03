@@ -12,6 +12,9 @@ public class CustomerEditScreen : UserControl
     private readonly TextBox _phone = Ui.Input();
     private readonly TextBox _address = Ui.Input();
     private DataGridView? _deviceGrid;
+    private string _originalName = "";
+    private string _originalPhone = "";
+    private string _originalAddress = "";
 
     public CustomerEditScreen(int? customerId = null, bool returnToListOnCancel = false)
     {
@@ -105,6 +108,9 @@ public class CustomerEditScreen : UserControl
         _name.Text = customer.FullName;
         _phone.Text = customer.Phone ?? "";
         _address.Text = customer.Address ?? "";
+        _originalName = _name.Text;
+        _originalPhone = _phone.Text;
+        _originalAddress = _address.Text;
     }
 
     private void LoadDevices()
@@ -135,6 +141,20 @@ public class CustomerEditScreen : UserControl
     private void Save()
     {
         bool isNew = _customerId == null;
+        if (!isNew &&
+            _name.Text.Trim() == _originalName.Trim() &&
+            _phone.Text.Trim() == _originalPhone.Trim() &&
+            _address.Text.Trim() == _originalAddress.Trim())
+        {
+            MessageBox.Show(
+                "You haven't changed anything.",
+                "Repair Track",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            Ui.Open(this, new CustomerEditScreen(_customerId, _returnToListOnCancel));
+            return;
+        }
+
         SaveResult result = isNew
             ? _customers.Add(_name.Text, _phone.Text, _address.Text)
             : _customers.Update(_customerId!.Value, _name.Text, _phone.Text, _address.Text);
